@@ -1,0 +1,16 @@
+# dependencies
+node_modules/
+
+# secrets and local config
+.env
+.env.*
+!.env.example
+
+# logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+
+# local data files for the loader
+*.csv
+household_power_consumption.txt

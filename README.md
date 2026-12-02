@@ -8,7 +8,7 @@ A PostgreSQL-backed CRUD API over the UCI **Individual Household Electric Power 
 - **Health check:** [http://92.4.133.3:3000/health](http://92.4.133.3:3000/health) → should return `{"db":"connected"}`
 - **Sample data:** [http://92.4.133.3:3000/api/readings?limit=3](http://92.4.133.3:3000/api/readings?limit=3) → should return 3 real sensor readings
 
-Postman collection is already pointed at this URL — just import and go, no setup required to try it.
+The Postman collection defaults to `http://localhost:3000`; set its `baseUrl` variable to try the deployment. Write requests need an API key (see *Security* below).
 
 ## Why this dataset.
 
@@ -93,21 +93,40 @@ npm start
 ```
 
 ### 4. Postman
-Import `postman/BCS4103_PowerConsumption.postman_collection.json`. The `baseUrl` variable is already set to the live deployment; change it to `http://localhost:3000` if testing locally instead.
+Import `postman/BCS4103_PowerConsumption.postman_collection.json`. Set the `baseUrl` variable to your deployment (default `http://localhost:3000`) and, to try `POST`/`PUT`/`DELETE`, put the server's `API_KEY` in the `apiKey` variable (the collection sends it as `X-API-Key`).
+
+## Security
+
+- **Writes need an API key.** `POST`, `PUT` and `DELETE` require an `X-API-Key` header matching the server's `API_KEY`. Reads (`GET`) stay public. If `API_KEY` is not set, writes are refused rather than left open. Generate a key with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+- **Database TLS is verified.** For a database with a private/provider CA (such as OCI), set `DATABASE_SSL_CA` to the CA certificate (PEM text or file path). `DATABASE_SSL_INSECURE=true` skips verification and exists only as an explicit last resort.
+- **Safe errors.** Database errors are logged on the server; clients get generic messages (except the validation messages raised by our own triggers).
+- **Abuse limits.** Per-IP rate limits (120 requests/min overall, 30/min for writes), a 100 kB body limit, numeric `id` validation and capped `limit` values.
+- Standard security headers are sent on every response. Set `CORS_ORIGINS` to restrict which sites may call the API from a browser.
+
+## Tests
+
+```bash
+npm test
+```
+
+The unit tests cover the API-key gate, rate limiting, error handling and TLS configuration. They need no database.
 
 ## API endpoints
 
-| Method | Path | Description |
-|---|---|---|
-| GET | ` | DB connectivity check |
-| GET/POST | `/ | List / create metering zones |
-| GET/PUT/DELETE | `` | Read / update / delete a zone |
-| GET/POST |  | List (optionally `?date=`) / create readings |
-| GET/PUT/DELETE | ` | Read (with per-zone breakdown) / update / delete |
-| GET | ` | Calls `calculate_total_consumption` |
-| GET | ` | Calls `daily_average` |
-| GET | `| Calls `top_consumption_days` |
-| GET | `| Calls `zone_consumption` |
+| Method | Path | Description | Auth |
+|---|---|---|---|
+| GET | `/health` | DB connectivity check | public |
+| GET | `/api/zones`, `/api/zones/:id` | List / read metering zones | public |
+| POST | `/api/zones` | Create a zone | API key |
+| PUT / DELETE | `/api/zones/:id` | Update / delete a zone | API key |
+| GET | `/api/readings` (optionally `?date=`, `?limit=`, `?offset=`) | List readings | public |
+| GET | `/api/readings/:id` | Read one reading with per-zone breakdown | public |
+| POST | `/api/readings` | Create a reading | API key |
+| PUT / DELETE | `/api/readings/:id` | Update / delete a reading | API key |
+| GET | `/api/reports/total-consumption` | Calls `calculate_total_consumption` | public |
+| GET | `/api/reports/daily-average` | Calls `daily_average` | public |
+| GET | `/api/reports/top-consumption-days` | Calls `top_consumption_days` | public |
+| GET | `/api/reports/zone-consumption` | Calls `zone_consumption` | public |
 
 ## Verified — against the live OCI deployment, not just locally
 

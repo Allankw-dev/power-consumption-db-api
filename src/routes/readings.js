@@ -1,11 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
+const { sendDbError, validateIdParam } = require('../errors');
+
+router.param('id', validateIdParam);
 
 // GET /api/readings?limit=25&offset=0&date=2007-01-15
 router.get('/', async (req, res) => {
-  const limit = Math.min(parseInt(req.query.limit, 10) || 25, 200);
-  const offset = parseInt(req.query.offset, 10) || 0;
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 200);
+  const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
   const { date } = req.query;
   try {
     let result;
@@ -22,7 +25,7 @@ router.get('/', async (req, res) => {
     }
     res.json(result.rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
@@ -40,7 +43,7 @@ router.get('/:id', async (req, res) => {
     );
     res.json({ ...result.rows[0], zones: zonesRes.rows });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
@@ -69,7 +72,7 @@ router.post('/', async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'A reading already exists at that timestamp' });
-    res.status(400).json({ error: err.message }); // e.g. trigger validation errors surface here
+    sendDbError(res, err);
   }
 });
 
@@ -88,7 +91,7 @@ router.put('/:id', async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Reading not found' });
     res.json(result.rows[0]);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
@@ -99,7 +102,7 @@ router.delete('/:id', async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Reading not found' });
     res.json({ deleted: result.rows[0] });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
