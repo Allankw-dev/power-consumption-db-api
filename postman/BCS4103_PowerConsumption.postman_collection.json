@@ -4,8 +4,17 @@
     "description": "CRUD + reporting endpoints for the UCI Household Power Consumption project (Advanced Database Systems, July 2026)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "X-API-Key", "type": "string" },
+      { "key": "value", "value": "{{apiKey}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:3000" }
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "apiKey", "value": "", "description": "Value of the server's API_KEY. Only needed for POST/PUT/DELETE; paste it here, do not commit it." }
   ],
   "item": [
     {

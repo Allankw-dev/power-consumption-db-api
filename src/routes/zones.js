@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
+const { sendDbError, validateIdParam } = require('../errors');
+
+router.param('id', validateIdParam);
 
 // GET /api/zones
 router.get('/', async (req, res) => {
@@ -8,7 +11,7 @@ router.get('/', async (req, res) => {
     const result = await pool.query('SELECT * FROM metering_zones ORDER BY zone_id');
     res.json(result.rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
@@ -19,7 +22,7 @@ router.get('/:id', async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Zone not found' });
     res.json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
@@ -35,7 +38,7 @@ router.post('/', async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'zone_name already exists' });
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
@@ -53,7 +56,7 @@ router.put('/:id', async (req, res) => {
     if (result.rows.length === 0) return res.status(404).json({ error: 'Zone not found' });
     res.json(result.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
@@ -65,7 +68,7 @@ router.delete('/:id', async (req, res) => {
     res.json({ deleted: result.rows[0] });
   } catch (err) {
     if (err.code === '23503') return res.status(409).json({ error: 'Cannot delete: zone referenced by existing sub_metering_readings' });
-    res.status(500).json({ error: err.message });
+    sendDbError(res, err);
   }
 });
 
